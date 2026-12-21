@@ -48,30 +48,30 @@ numbers = ("0", "1", "2", "3", "4", "5", "6", "7", "8", "9")
 def create_command_tree():
     channelTree = {
         "@": {
-            "<level>": {}
+            "<num>": {} # Level
         },
         "Full": {},
         "Out": {},
     }
     
     channelTree["Thru"] = {
-        "<channel>": channelTree
+        "<num>": channelTree # Channel
     }
     
     channelTree["Plus"] = {
-        "<channel>": channelTree
+        "<num>": channelTree # Channel
     }
     
     channelTree["Minus"] = {
-        "<channel>": channelTree
+        "<num>": channelTree # Channel
     }
     
     patchTree = {
-        "<universe>": {
+        "<num>": { # Universe
             "/": {
-                "<address>": {
-                    "<footprint>": {
-                        "<spacing>": {}
+                "<num>": { # Address
+                    "<num>": { # Footprint
+                        "<num>": {} # Spacing
                     }
                 }
             }
@@ -80,16 +80,16 @@ def create_command_tree():
     
     commandTree = {
         "Patch": {
-            "<channel>": {
+            "<num>": { # Channel
                 "@": patchTree,
                 "Thru": {
-                    "<channel>": {
-                        "At": patchTree
+                    "<num>": { # Channel
+                        "@": patchTree
                     }
                 }
             }
         },
-        "<channel>": channelTree,
+        "<num>": channelTree, # Channel
         "Record": {
             "Cue": {
                 "<cueNumber>": {}
@@ -100,6 +100,8 @@ def create_command_tree():
     
     return commandTree
 
+
+command_tree = create_command_tree()
 
 # COLORS
 BACKGROUND = (10, 10, 10)
@@ -127,14 +129,39 @@ class CommandLine:
         pygame.draw.rect(screen, TAB_BORDER, pygame.Rect(self.pos[0], self.pos[1], self.size[0], self.size[1]))
         pygame.draw.rect(screen, HEADER, pygame.Rect(self.pos[0] + self.borderWidth, self.pos[1] + self.borderWidth, self.size[0] - 2 * self.borderWidth, self.size[1] - 2 * self.borderWidth))
         screen.blit(self.renderText, self.textRect)
-        
+    
+    def check_next_command(self, command):
+        if command == "<num>":
+            return [str(i) for i in range(10)]
+        else:
+            nextCmds = command_tree
+            for cmd in self.input:
+                if cmd in numbers:
+                    nextCmds = nextCmds["<num>"]
+                else:
+                    nextCmds = nextCmds[cmd]
+            return nextCmds[command].keys()
+    
     def handle(self, event):
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_BACKSPACE:
                 if len(self.input) != 0:
                     self.input.pop(-1)
                 return
-            self.input.append(pygame.key.name(event.key))
+            if event.key in keyAsignments:
+                command = keyAsignments[event.key]
+                if self.input:
+                    nextCmds = command_tree
+                    for cmd in self.input:
+                        if cmd in numbers:
+                            nextCmds = nextCmds["<num>"]
+                        else:
+                            nextCmds = nextCmds[cmd]
+                    for key in nextCmds.keys():
+                        if command == key or command in self.check_next_command(key):
+                            self.input.append(command)
+                else:
+                    self.input.append(command)
 
 pygame.init()
 pygame.font.init()
