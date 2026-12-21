@@ -33,6 +33,10 @@ keyAsignments = {
     pygame.K_o: "Out",
     pygame.K_p: "Patch",
     pygame.K_t: "Thru",
+    pygame.K_r: "Record",
+    pygame.K_q: "Cue",
+    pygame.K_g: "Group",
+    pygame.K_c: "Chan",
     
     pygame.K_SLASH: "/",
     
@@ -47,24 +51,38 @@ numbers = ("0", "1", "2", "3", "4", "5", "6", "7", "8", "9")
 
 def create_command_tree():
     channelTree = {
-        "@": {
-            "<num>": {} # Level
-        },
-        "Full": {},
-        "Out": {},
+        "<num>": {
+            "@": {
+                "<num>": {}, # Level
+                "Full": {},
+                "Out": {},
+            },
+            "Full": {},
+            "Out": {},
+            "Record": {
+                "Group": {
+                    "<num>": {}
+                }
+            }
+        }
     }
     
-    channelTree["Thru"] = {
-        "<num>": channelTree # Channel
-    }
-    
-    channelTree["Plus"] = {
-        "<num>": channelTree # Channel
-    }
-    
-    channelTree["Minus"] = {
-        "<num>": channelTree # Channel
-    }
+    groupTree = {
+            "<num>": {
+                "@": {
+                    "<num>": {}, # Level
+                    "Full": {},
+                    "Out": {},
+                },
+                "Full": {},
+                "Out": {},
+                "Record": {
+                    "Group": {
+                        "<num>": {}
+                    }
+                }
+            }
+        }
     
     patchTree = {
         "<num>": { # Universe
@@ -81,25 +99,25 @@ def create_command_tree():
     commandTree = {
         "Patch": {
             "<num>": { # Channel
-                "@": patchTree,
-                "Thru": {
-                    "<num>": { # Channel
-                        "@": patchTree
-                    }
-                }
+                "@": patchTree
             }
         },
-        "<num>": channelTree, # Channel
+        "Chan": channelTree,
+        "Group": groupTree, 
         "Record": {
             "Cue": {
-                "<cueNumber>": {}
+                "<num>": {} # Cue
             }
         },
         "Go": {}
     }
     
+    for index in ("Thru", "Minus", "Plus"):
+        commandTree["Patch"]["<num>"][index] = commandTree["Patch"]
+        commandTree["Chan"]["<num>"][index] = commandTree["Chan"]
+        commandTree["Group"]["<num>"][index] = commandTree["Group"]
+    
     return commandTree
-
 
 command_tree = create_command_tree()
 
@@ -121,7 +139,7 @@ class CommandLine:
         self.state = "LIVE"
         self.input = []
         
-    def update_text(self):
+    def update_text(self):                
         self.renderText = font.render(f"{self.state}>  {" ".join(self.input)}", True, ACCENT_ONE)
         self.textRect = self.renderText.get_rect(midleft=(self.pos[0] + 10, self.pos[1] + self.size[1] / 2 - 2))
                 
@@ -136,7 +154,7 @@ class CommandLine:
         else:
             nextCmds = command_tree
             for cmd in self.input:
-                if cmd in numbers:
+                if all((list(cmd)[i] in numbers for i in range(len(cmd)))):
                     nextCmds = nextCmds["<num>"]
                 else:
                     nextCmds = nextCmds[cmd]
@@ -151,16 +169,24 @@ class CommandLine:
             if event.key in keyAsignments:
                 command = keyAsignments[event.key]
                 if self.input:
+                    if self.input[-1] in numbers and command in numbers:
+                        self.input[-1] = self.input[-1] + command
                     nextCmds = command_tree
                     for cmd in self.input:
-                        if cmd in numbers:
+                        if all((list(cmd)[i] in numbers for i in range(len(cmd)))):
                             nextCmds = nextCmds["<num>"]
                         else:
                             nextCmds = nextCmds[cmd]
                     for key in nextCmds.keys():
                         if command == key or command in self.check_next_command(key):
+                            if command in ("Full", "Out") and self.input[-1] != "@":
+                                self.input.append("@")
                             self.input.append(command)
-                else:
+                            return
+                elif command in command_tree.keys():
+                    self.input.append(command)
+                elif command in numbers:
+                    self.input.append("Chan")
                     self.input.append(command)
 
 pygame.init()
