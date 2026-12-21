@@ -50,7 +50,7 @@ keyAsignments = {
 numbers = ("0", "1", "2", "3", "4", "5", "6", "7", "8", "9")
 
 def create_command_tree():
-    channelTree = {
+    selectTree = {
         "<num>": {
             "@": {
                 "<num>": {}, # Level
@@ -66,23 +66,6 @@ def create_command_tree():
             }
         }
     }
-    
-    groupTree = {
-            "<num>": {
-                "@": {
-                    "<num>": {}, # Level
-                    "Full": {},
-                    "Out": {},
-                },
-                "Full": {},
-                "Out": {},
-                "Record": {
-                    "Group": {
-                        "<num>": {}
-                    }
-                }
-            }
-        }
     
     patchTree = {
         "<num>": { # Universe
@@ -102,20 +85,49 @@ def create_command_tree():
                 "@": patchTree
             }
         },
-        "Chan": channelTree,
-        "Group": groupTree, 
+        "Chan": selectTree,
+        "Group": selectTree, 
         "Record": {
             "Cue": {
                 "<num>": {} # Cue
             }
         },
-        "Go": {}
+        "Go": {},
+        "Cue": {
+            "<num>": {} # Cue
+        },
+        "Delete": {
+            "Cue": {
+                "<num>": {} # Cue
+            },
+            "Group":{
+                "<num>": {} # Group
+            }
+        }
     }
     
     for index in ("Thru", "Minus", "Plus"):
         commandTree["Patch"]["<num>"][index] = commandTree["Patch"]
-        commandTree["Chan"]["<num>"][index] = commandTree["Chan"]
-        commandTree["Group"]["<num>"][index] = commandTree["Group"]
+        
+        if index == "Thru":
+            commandTree["Chan"]["<num>"][index] = {
+                "<num>": selectTree["<num>"]
+            }
+
+            commandTree["Group"]["<num>"][index] = {
+                "<num>": selectTree["<num>"]
+            }
+
+        else:
+            commandTree["Chan"]["<num>"][index] = {
+                "Chan": selectTree,
+                "Group": selectTree
+            }
+
+            commandTree["Group"]["<num>"][index] = {
+                "Chan": selectTree,
+                "Group": selectTree
+            }
     
     return commandTree
 
@@ -130,6 +142,19 @@ ACCENT_TWO = (26, 95, 180)
 
 WIDTH, HEIGHT = (1920, 1080)
 
+class Group:
+    def __init__(self):
+        self.fixtures = []
+        
+
+class Fixture:
+    def __init__(self):
+        self.channel = None
+        self.address = None
+        self.universe = None
+        self.footprint = None
+        self.intensity = None
+        self.atributes = {}
 
 class CommandLine:
     def __init__(self):
@@ -169,8 +194,18 @@ class CommandLine:
             if event.key in keyAsignments:
                 command = keyAsignments[event.key]
                 if self.input:
-                    if self.input[-1] in numbers and command in numbers:
-                        self.input[-1] = self.input[-1] + command
+                    if command in numbers:
+                        if self.input[-1] in numbers:
+                            self.input[-1] = self.input[-1] + command
+                        if self.input[-1] in ("Plus", "Minus"):
+                            item = None
+                            items = self.input.copy()
+                            while items and item not in ("Chan", "Group"):
+                                item = items.pop()
+                            if item not in ("Chan", "Group"):
+                                self.input.append("Chan")
+                            else:
+                                self.input.append(item)
                     nextCmds = command_tree
                     for cmd in self.input:
                         if all((list(cmd)[i] in numbers for i in range(len(cmd)))):
