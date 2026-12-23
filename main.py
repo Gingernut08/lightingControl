@@ -142,6 +142,29 @@ ACCENT_TWO = (26, 95, 180)
 
 WIDTH, HEIGHT = (1920, 1080)
 
+usedChannels = [1, 2, 3, 4, 5]
+
+
+class FixtureTable:
+    def __init__(self):
+        self.pos = (100, 100)
+        self.size = (WIDTH - 200, HEIGHT - 500)
+        self.offsetPos = 0
+        self.borderWidth = 2
+        self.channelHeight = 100
+    
+    def handle(self, event):
+        if event.type == pygame.MOUSEWHEEL:
+            self.offsetPos += 5 * event.y
+            
+    def draw(self):
+        pygame.draw.rect(screen, TAB_BORDER, pygame.Rect(self.pos[0], self.pos[1], self.size[0], self.size[1]))
+        pygame.draw.rect(screen, HEADER, pygame.Rect(self.pos[0] + self.borderWidth, self.pos[1] + self.borderWidth, self.size[0] - 2 * self.borderWidth, self.size[1] - 2 * self.borderWidth))
+        for i in range(len(usedChannels)):
+            pygame.draw.rect(screen, TAB_BORDER, pygame.Rect(self.pos[0] + self.channelHeight // 2, self.pos[1] + self.channelHeight // 2, self.size[0] - self.channelHeight, self.channelHeight))
+            pygame.draw.rect(screen, HEADER, pygame.Rect(self.pos[0] + self.borderWidth + self.channelHeight // 2, self.pos[1] + self.borderWidth + self.channelHeight // 2, self.size[0] - 2 * self.borderWidth - self.channelHeight, self.channelHeight - 2 * self.borderWidth))
+
+
 class Group:
     def __init__(self):
         self.fixtures = []
@@ -232,6 +255,7 @@ screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.FULLSCREEN)
 font = pygame.font.SysFont("tahoma", 24)
 
 cmd = CommandLine()
+spreadSheet = FixtureTable()
 
 clock = pygame.time.Clock()
 running = True
@@ -244,12 +268,14 @@ while running:
             if event.key == pygame.K_ESCAPE:
                 running = False
         cmd.handle(event)
+        spreadSheet.handle(event)
 
 
 
     screen.fill(BACKGROUND)
     cmd.update_text()
     cmd.draw()
+    spreadSheet.draw()
 
     pygame.display.flip()
 
