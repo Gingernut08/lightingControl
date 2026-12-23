@@ -142,29 +142,38 @@ ACCENT_TWO = (26, 95, 180)
 
 WIDTH, HEIGHT = (1920, 1080)
 
-usedChannels = [1, 2, 3, 4, 5]
+usedChannels = [i + 1 for i in range(10)]
 
 
 class FixtureTable:
     def __init__(self):
         self.pos = (100, 100)
-        self.size = (WIDTH - 200, HEIGHT - 500)
-        self.offsetPos = 0
+        self.size = (WIDTH - 200, HEIGHT - 400)
+        self.scrollPos = [0, 0]
         self.borderWidth = 2
         self.channelHeight = 100
+        self.spacing = 20
+        self.cols = ["Chan", "Intens", "N/A", "N/A"]
+        self.colSize = [self.channelHeight, self.channelHeight, self.channelHeight, self.size[0] - 3 * self.channelHeight - self.spacing * 2]
     
     def handle(self, event):
         if event.type == pygame.MOUSEWHEEL:
-            self.offsetPos += 5 * event.y
+            if (len(usedChannels)) * (self.spacing + self.channelHeight) > self.size[1] - self.spacing:
+                self.scrollPos[1] = max(min(self.scrollPos[1] + 5 * event.y, 0), -(len(usedChannels)) * (self.spacing + self.channelHeight) + self.size[1] - self.spacing)
+            pass
             
     def draw(self):
         pygame.draw.rect(screen, TAB_BORDER, pygame.Rect(self.pos[0], self.pos[1], self.size[0], self.size[1]))
         pygame.draw.rect(screen, HEADER, pygame.Rect(self.pos[0] + self.borderWidth, self.pos[1] + self.borderWidth, self.size[0] - 2 * self.borderWidth, self.size[1] - 2 * self.borderWidth))
+        screen.set_clip(pygame.Rect(self.pos[0] + self.spacing, self.pos[1] + self.spacing, self.size[0] - self.spacing * 2, self.size[1] - self.spacing * 2))
         for i in range(len(usedChannels)):
-            pygame.draw.rect(screen, TAB_BORDER, pygame.Rect(self.pos[0] + self.channelHeight // 2, self.pos[1] + self.channelHeight // 2, self.size[0] - self.channelHeight, self.channelHeight))
-            pygame.draw.rect(screen, HEADER, pygame.Rect(self.pos[0] + self.borderWidth + self.channelHeight // 2, self.pos[1] + self.borderWidth + self.channelHeight // 2, self.size[0] - 2 * self.borderWidth - self.channelHeight, self.channelHeight - 2 * self.borderWidth))
-
-
+            chanNum = font.render(f"CH: {usedChannels[i]}", True, ACCENT_ONE)
+            chanRect = chanNum.get_rect(center=(self.scrollPos[0] + self.pos[0] + self.spacing + self.colSize[0] // 2, self.scrollPos[1] + i * (self.channelHeight + self.spacing) + self.pos[1] + self.spacing + self.channelHeight // 2))
+            for j in range(len(self.cols)):
+                pygame.draw.rect(screen, TAB_BORDER, pygame.Rect(self.scrollPos[0] + self.pos[0] + self.spacing + sum(self.colSize[:j]), self.scrollPos[1] + i * (self.channelHeight + self.spacing) + self.pos[1] + self.spacing, self.colSize[j], self.channelHeight))
+                pygame.draw.rect(screen, HEADER, pygame.Rect(self.scrollPos[0] + self.pos[0] + self.borderWidth + self.spacing + sum(self.colSize[:j]), self.scrollPos[1] + i * (self.channelHeight + self.spacing) + self.pos[1] + self.borderWidth + self.spacing, self.colSize[j] - 2 * self.borderWidth, self.channelHeight - 2 * self.borderWidth))
+                screen.blit(chanNum, chanRect)
+        screen.set_clip(None)
 class Group:
     def __init__(self):
         self.fixtures = []
