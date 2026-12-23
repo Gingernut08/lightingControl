@@ -142,8 +142,6 @@ ACCENT_TWO = (26, 95, 180)
 
 WIDTH, HEIGHT = (1920, 1080)
 
-usedChannels = [i + 1 for i in range(10)]
-
 
 class FixtureTable:
     def __init__(self):
@@ -155,25 +153,31 @@ class FixtureTable:
         self.spacing = 20
         self.cols = ["Chan", "Intens", "N/A", "N/A"]
         self.colSize = [self.channelHeight, self.channelHeight, self.channelHeight, self.size[0] - 3 * self.channelHeight - self.spacing * 2]
+        self.headSpace = 100
     
     def handle(self, event):
         if event.type == pygame.MOUSEWHEEL:
-            if (len(usedChannels)) * (self.spacing + self.channelHeight) > self.size[1] - self.spacing:
-                self.scrollPos[1] = max(min(self.scrollPos[1] + 5 * event.y, 0), -(len(usedChannels)) * (self.spacing + self.channelHeight) + self.size[1] - self.spacing)
-            pass
-            
+            if (len(usedChannels)) * (self.spacing + self.channelHeight) > self.size[1] - self.spacing - self.headSpace:
+                self.scrollPos[1] = max(min(self.scrollPos[1] + 5 * event.y, 0), -(len(usedChannels)) * (self.spacing + self.channelHeight) + self.size[1] - self.spacing - self.headSpace)
+                # self.scrollPos[1] = self.scrollPos[1] + 5 * event.y
+
     def draw(self):
         pygame.draw.rect(screen, TAB_BORDER, pygame.Rect(self.pos[0], self.pos[1], self.size[0], self.size[1]))
         pygame.draw.rect(screen, HEADER, pygame.Rect(self.pos[0] + self.borderWidth, self.pos[1] + self.borderWidth, self.size[0] - 2 * self.borderWidth, self.size[1] - 2 * self.borderWidth))
-        screen.set_clip(pygame.Rect(self.pos[0] + self.spacing, self.pos[1] + self.spacing, self.size[0] - self.spacing * 2, self.size[1] - self.spacing * 2))
+        screen.set_clip(pygame.Rect(self.pos[0] + self.spacing, self.pos[1] + self.spacing + self.headSpace, self.size[0] - self.spacing * 2, self.size[1] - self.spacing * 2 - self.headSpace))
         for i in range(len(usedChannels)):
             chanNum = font.render(f"CH: {usedChannels[i]}", True, ACCENT_ONE)
-            chanRect = chanNum.get_rect(center=(self.scrollPos[0] + self.pos[0] + self.spacing + self.colSize[0] // 2, self.scrollPos[1] + i * (self.channelHeight + self.spacing) + self.pos[1] + self.spacing + self.channelHeight // 2))
+            intensNum = font.render(str(fixtures[usedChannels[i]].intensity), True, ACCENT_ONE)
+            chanRect = chanNum.get_rect(center=(self.scrollPos[0] + self.pos[0] + self.spacing + self.colSize[0] // 2, self.headSpace + self.scrollPos[1] + i * (self.channelHeight + self.spacing) + self.pos[1] + self.spacing + self.channelHeight // 2))
+            intensRect = intensNum.get_rect(center=(self.scrollPos[0] + self.pos[0] + self.spacing + self.colSize[0] + self.colSize[1] // 2, self.headSpace + self.scrollPos[1] + i * (self.channelHeight + self.spacing) + self.pos[1] + self.spacing + self.channelHeight // 2))
+                        
             for j in range(len(self.cols)):
-                pygame.draw.rect(screen, TAB_BORDER, pygame.Rect(self.scrollPos[0] + self.pos[0] + self.spacing + sum(self.colSize[:j]), self.scrollPos[1] + i * (self.channelHeight + self.spacing) + self.pos[1] + self.spacing, self.colSize[j], self.channelHeight))
-                pygame.draw.rect(screen, HEADER, pygame.Rect(self.scrollPos[0] + self.pos[0] + self.borderWidth + self.spacing + sum(self.colSize[:j]), self.scrollPos[1] + i * (self.channelHeight + self.spacing) + self.pos[1] + self.borderWidth + self.spacing, self.colSize[j] - 2 * self.borderWidth, self.channelHeight - 2 * self.borderWidth))
-                screen.blit(chanNum, chanRect)
+                pygame.draw.rect(screen, TAB_BORDER, pygame.Rect(self.scrollPos[0] + self.pos[0] + self.spacing + sum(self.colSize[:j]), self.headSpace + self.scrollPos[1] + i * (self.channelHeight + self.spacing) + self.pos[1] + self.spacing, self.colSize[j], self.channelHeight))
+                pygame.draw.rect(screen, HEADER, pygame.Rect(self.scrollPos[0] + self.pos[0] + self.borderWidth + self.spacing + sum(self.colSize[:j]), self.headSpace + self.scrollPos[1] + i * (self.channelHeight + self.spacing) + self.pos[1] + self.borderWidth + self.spacing, self.colSize[j] - 2 * self.borderWidth, self.channelHeight - 2 * self.borderWidth))
+            screen.blit(chanNum, chanRect)
+            screen.blit(intensNum, intensRect)
         screen.set_clip(None)
+
 class Group:
     def __init__(self):
         self.fixtures = []
@@ -263,11 +267,32 @@ pygame.font.init()
 screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.FULLSCREEN)
 font = pygame.font.SysFont("tahoma", 24)
 
-cmd = CommandLine()
-spreadSheet = FixtureTable()
 
 clock = pygame.time.Clock()
 running = True
+
+
+usedChannels = [i + 1 for i in range(10)]
+fixtures = {
+    1: Fixture(),
+    2: Fixture(),
+    3: Fixture(),
+    4: Fixture(),
+    5: Fixture(),
+    6: Fixture(),
+    7: Fixture(),
+    8: Fixture(),
+    9: Fixture(),
+    10: Fixture()
+}
+
+fixtures[1].intensity = 50
+
+
+
+cmd = CommandLine()
+spreadSheet = FixtureTable()
+
 
 while running:
     for event in pygame.event.get():
