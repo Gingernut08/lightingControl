@@ -199,7 +199,96 @@ class CommandLine:
         self.borderWidth = 2
         self.state = "LIVE"
         self.input = []
-        
+
+    def select_group(self, group, state):
+        selected = {}
+
+        for fixture in group.fixtures:
+            selected[str(fixture.channel)] = state
+
+        return selected
+    
+    def select_range(self, a, b, type, state):
+        selected = {}
+        for i in range(a, b + 1):
+            if type == "Group":
+                selected.update(self.select_group(groups[str(i)], state))
+            if type == "Chan":
+                selected[str(i)] = state
+        return selected
+
+    def run(self):
+        if not self.input:
+            return
+
+        if self.input[0] == "Patch":
+            return
+
+        if "@" in self.input:
+            selection = self.input[:self.input.index("@")]
+            level = self.input[self.input.index("@") + 1:]
+        else:
+            selection = self.input
+            level = None
+
+        selectedChannels = {}
+
+        i = 0
+        currentType = None
+        operation = True
+
+        while i < len(selection):
+            item = selection[i]
+
+            if item in ("Chan", "Group"):
+                currentType = item
+                i += 1
+                continue
+
+            if item in ("Plus", "Minus"):
+                operation = item == "Plus"
+                i += 1
+                continue
+
+            if item in numbers:
+                start = int(item)
+                end = start
+
+                if i + 2 < len(selection) and selection[i + 1] == "Thru":
+                    end = int(selection[i + 2])
+                    i += 2
+
+                newSelection = self.select_range(
+                    start, end, currentType, operation
+                )
+
+                for channel, state in newSelection.items():
+                    if state:
+                        selectedChannels[channel] = True
+                    else:
+                        selectedChannels.pop(channel, None)
+
+            i += 1
+
+        if level is not None:
+            if not level:
+                return
+
+            if level[0] == "Full":
+                intensity = 100
+            elif level[0] == "Out":
+                intensity = 0
+            else:
+                intensity = int(level[0])
+
+            if not 0 <= intensity <= 100:
+                return
+
+            for channel in selectedChannels:
+                fixtures[channel].intensity = intensity
+
+        print(selectedChannels)
+    
     def update_text(self):                
         self.renderText = font.render(f"{self.state}>  {" ".join(self.input)}", True, ACCENT_ONE)
         self.textRect = self.renderText.get_rect(midleft=(self.pos[0] + 10, self.pos[1] + self.size[1] / 2 - 2))
@@ -259,6 +348,8 @@ class CommandLine:
                 elif command in numbers:
                     self.input.append("Chan")
                     self.input.append(command)
+                if command == "Enter":
+                    self.run()
 
 pygame.init()
 pygame.font.init()
@@ -272,22 +363,23 @@ clock = pygame.time.Clock()
 running = True
 
 
-usedChannels = [i + 1 for i in range(10)]
+usedChannels = [str(i + 1) for i in range(10)]
 fixtures = {
-    1: Fixture(),
-    2: Fixture(),
-    3: Fixture(),
-    4: Fixture(),
-    5: Fixture(),
-    6: Fixture(),
-    7: Fixture(),
-    8: Fixture(),
-    9: Fixture(),
-    10: Fixture()
+    "1": Fixture(),
+    "2": Fixture(),
+    "3": Fixture(),
+    "4": Fixture(),
+    "5": Fixture(),
+    "6": Fixture(),
+    "7": Fixture(),
+    "8": Fixture(),
+    "9": Fixture(),
+    "10": Fixture()
 }
 
-fixtures[1].intensity = 50
+fixtures["1"].intensity = 50
 
+groups = {}
 
 
 cmd = CommandLine()
