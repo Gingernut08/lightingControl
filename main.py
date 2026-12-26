@@ -1,4 +1,9 @@
-import pygame
+import ctypes, pygame
+
+try:
+    ctypes.windll.shcore.SetProcessDpiAwareness(2)
+except:
+    ctypes.windll.user32.SetProcessDPIAware()
 
 
 keyAsignments = {
@@ -140,7 +145,8 @@ TAB_BORDER = (74, 74, 74)
 ACCENT_ONE = (217, 155, 0)
 ACCENT_TWO = (26, 95, 180)
 
-WIDTH, HEIGHT = (1920, 1080)
+# WIDTH, HEIGHT = (1920, 1080)
+WIDTH, HEIGHT = (2560, 1600)
 
 
 class FixtureTable:
