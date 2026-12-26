@@ -148,6 +148,8 @@ ACCENT_TWO = (26, 95, 180)
 # WIDTH, HEIGHT = (1920, 1080)
 WIDTH, HEIGHT = (2560, 1600)
 
+scrollMult = 50
+
 
 class FixtureTable:
     def __init__(self):
@@ -164,8 +166,7 @@ class FixtureTable:
     def handle(self, event):
         if event.type == pygame.MOUSEWHEEL:
             if (len(usedChannels)) * (self.spacing + self.channelHeight) > self.size[1] - self.spacing - self.headSpace:
-                self.scrollPos[1] = max(min(self.scrollPos[1] + 5 * event.y, 0), -(len(usedChannels)) * (self.spacing + self.channelHeight) + self.size[1] - self.spacing - self.headSpace)
-                # self.scrollPos[1] = self.scrollPos[1] + 5 * event.y
+                self.scrollPos[1] = max(min(self.scrollPos[1] + scrollMult * event.y, 0), -(len(usedChannels)) * (self.spacing + self.channelHeight) + self.size[1] - self.spacing - self.headSpace)
 
     def draw(self):
         pygame.draw.rect(screen, TAB_BORDER, pygame.Rect(self.pos[0], self.pos[1], self.size[0], self.size[1]))
@@ -327,14 +328,14 @@ class CommandLine:
                         if self.input[-1] == "Full":
                             self.run()
                             return
-                    if command in numbers or command in ("Full", "Out"):
+                    if (command in numbers or command in ("Full", "Out")) and len(self.input) > 2:
                         if self.input[-2] == "@":
                             if self.input[-1][0] in numbers or self.input[-1] in ("Full", "Out"):
                                 if self.input[-1] in numbers:
                                     self.input[-1] = self.input[-1] + command
                                 else:
                                     self.input[-1] = command
-                    elif command in numbers:
+                    if command in numbers:
                         if self.input[-1] in numbers:
                             self.input[-1] = self.input[-1] + command
                         if self.input[-1] in ("Plus", "Minus"):
@@ -384,21 +385,11 @@ clock = pygame.time.Clock()
 running = True
 
 
-usedChannels = [str(i + 1) for i in range(10)]
+usedChannels = [str(i + 1) for i in range(50)]
 fixtures = {
-    "1": Fixture(),
-    "2": Fixture(),
-    "3": Fixture(),
-    "4": Fixture(),
-    "5": Fixture(),
-    "6": Fixture(),
-    "7": Fixture(),
-    "8": Fixture(),
-    "9": Fixture(),
-    "10": Fixture()
+    fix: Fixture() for fix in usedChannels
 }
 
-fixtures["1"].intensity = 50
 
 groups = {}
 
