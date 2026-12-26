@@ -292,8 +292,6 @@ class CommandLine:
 
             for channel in selectedChannels:
                 fixtures[channel].intensity = intensity
-
-        print(selectedChannels)
     
     def update_text(self):                
         self.renderText = font.render(f"{self.state}>  {" ".join(self.input)}", True, ACCENT_ONE)
@@ -325,7 +323,18 @@ class CommandLine:
             if event.key in keyAsignments:
                 command = keyAsignments[event.key]
                 if self.input:
-                    if command in numbers:
+                    if command == "Full":
+                        if self.input[-1] == "Full":
+                            self.run()
+                            return
+                    if command in numbers or command in ("Full", "Out"):
+                        if self.input[-2] == "@":
+                            if self.input[-1][0] in numbers or self.input[-1] in ("Full", "Out"):
+                                if self.input[-1] in numbers:
+                                    self.input[-1] = self.input[-1] + command
+                                else:
+                                    self.input[-1] = command
+                    elif command in numbers:
                         if self.input[-1] in numbers:
                             self.input[-1] = self.input[-1] + command
                         if self.input[-1] in ("Plus", "Minus"):
@@ -348,6 +357,8 @@ class CommandLine:
                             if command in ("Full", "Out") and self.input[-1] != "@":
                                 self.input.append("@")
                             self.input.append(command)
+                            if self.input[-1] == "Out":
+                                self.run()
                             return
                 elif command in command_tree.keys():
                     self.input.append(command)
@@ -356,6 +367,10 @@ class CommandLine:
                     self.input.append(command)
                 if command == "Enter":
                     self.run()
+                    return
+                if self.input[-1] == "Out":
+                    self.run()
+                    return
 
 pygame.init()
 pygame.font.init()
