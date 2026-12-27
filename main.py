@@ -314,7 +314,60 @@ class CommandLine:
                 else:
                     nextCmds = nextCmds[cmd]
             return nextCmds[command].keys()
-    
+
+
+    def handle_number(self, command):
+        prevCmd = self.input[-1] if self.input else None
+        inputCopy = self.input.copy()
+
+        # Get next valid inputs
+        validCommand = command_tree
+        for input in inputCopy:
+            if input[0] in numbers:
+                input = "<num>"
+            validCommand = validCommand[input]
+
+        # Add Chan to start a fresh command
+        if not self.input:
+            self.input.append("Chan")
+            self.input.append(command)
+            return True
+
+        # Add number if prev command segment is number
+        if prevCmd[0] in numbers:
+            newNum = prevCmd + command
+            if int(newNum) <= 100:
+                self.input[-1] = newNum
+            return True
+
+        # Add number if in valid tree
+        if "<num>" in validCommand:
+            self.input.append(command)
+            return True
+
+        # Replace Full or Out command
+        if len(self.input) > 1:
+            if self.input[-1] in ("Full", "Out"):
+                if self.input[-2] == "@":
+                    self.input[-1] = command
+                    return True
+
+        # Add Group or Chan definition automatically
+        if self.input[-1] in ("Plus", "Minus"):
+            if all(i in validCommand for i in ("Chan", "Group")):
+                definition = "Chan"
+                for input in reversed(inputCopy):
+                    if input in ("Chan", "Group"):
+                        definition = input
+                        break
+                if "<num>" in validCommand[definition]:
+                    self.input.append(definition)
+                    self.input.append(command)
+                    return True
+
+        return False
+
+
     def handle(self, event):
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_BACKSPACE:
@@ -323,30 +376,32 @@ class CommandLine:
                 return
             if event.key in keyAsignments:
                 command = keyAsignments[event.key]
+                if command in numbers:
+                    self.handle_number(command)
                 if self.input:
                     if command == "Full":
                         if self.input[-1] == "Full":
                             self.run()
                             return
-                    if (command in numbers or command in ("Full", "Out")) and len(self.input) > 2:
-                        if self.input[-2] == "@":
-                            if self.input[-1][0] in numbers or self.input[-1] in ("Full", "Out"):
-                                if self.input[-1] in numbers:
-                                    self.input[-1] = self.input[-1] + command
-                                else:
-                                    self.input[-1] = command
-                    if command in numbers:
-                        if self.input[-1] in numbers:
-                            self.input[-1] = self.input[-1] + command
-                        if self.input[-1] in ("Plus", "Minus"):
-                            item = None
-                            items = self.input.copy()
-                            while items and item not in ("Chan", "Group"):
-                                item = items.pop()
-                            if item not in ("Chan", "Group"):
-                                self.input.append("Chan")
-                            else:
-                                self.input.append(item)
+                    # if (command in numbers or command in ("Full", "Out")) and len(self.input) > 2:
+                    #     if self.input[-2] == "@":
+                    #         if self.input[-1][0] in numbers or self.input[-1] in ("Full", "Out"):
+                    #             if self.input[-1] in numbers:
+                    #                 self.input[-1] = self.input[-1] + command
+                    #             else:
+                    #                 self.input[-1] = command
+                    # if command in numbers:
+                    #     if self.input[-1] in numbers:
+                    #         self.input[-1] = self.input[-1] + command
+                    #     if self.input[-1] in ("Plus", "Minus"):
+                    #         item = None
+                    #         items = self.input.copy()
+                    #         while items and item not in ("Chan", "Group"):
+                    #             item = items.pop()
+                    #         if item not in ("Chan", "Group"):
+                    #             self.input.append("Chan")
+                    #         else:
+                    #             self.input.append(item)
                     nextCmds = command_tree
                     for cmd in self.input:
                         if all((list(cmd)[i] in numbers for i in range(len(cmd)))):
